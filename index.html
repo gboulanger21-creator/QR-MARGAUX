@@ -3,16 +3,72 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Chargement...</title>
+  <title>Pour Margaux</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #fff5f7 0%, #fdfbfb 100%);
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    .heart {
+      width: 34px;
+      height: 34px;
+      color: #ff4d6d;
+      opacity: 0;
+      animation: fadeIn 0.3s ease 0.25s forwards, heartbeat 1.2s ease-in-out 0.25s infinite;
+    }
+
+    @keyframes fadeIn { to { opacity: 1; } }
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      15% { transform: scale(1.22); }
+      30% { transform: scale(1); }
+      45% { transform: scale(1.15); }
+      60% { transform: scale(1); }
+    }
+
+    .message-card {
+      display: none;
+      max-width: 440px;
+      width: 100%;
+      background: #ffffff;
+      padding: 32px 26px;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(255, 77, 109, 0.12);
+      border: 1px solid #ffe3e8;
+      text-align: center;
+      animation: popIn 0.4s ease forwards;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message-icon {
+      font-size: 36px;
+      margin-bottom: 12px;
+    }
+
+    .message-text {
+      font-size: 1.15rem;
+      line-height: 1.6;
+      color: #2b2d42;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
   <script>
     const BIN_ID = "6b17265c75de94618d4a474b";
     const API_KEY = "$2a$10$Ysnf.YIXU58ABNM2vPqbiuUA5kdCxSRSb.pECW4gEh2BJCW12/Eh2";
-    const CACHE_KEY = "qr_margaux_last_url";
 
-    // 1. Si un lien est déjà en mémoire sur ce téléphone, on redirige instantanément
-    const cachedUrl = localStorage.getItem(CACHE_KEY);
-
-    // 2. On interroge JSONBin sans cache navigateur pour avoir le lien exact à jour
     fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
       cache: "no-store",
       headers: {
@@ -22,20 +78,27 @@
     })
     .then(res => res.json())
     .then(data => {
-      const freshUrl = data.url;
-      if (freshUrl) {
-        localStorage.setItem(CACHE_KEY, freshUrl);
-        window.location.replace(freshUrl);
+      if (data.mode === "message" && data.message) {
+        document.getElementById("loader").style.display = "none";
+        document.getElementById("messageText").textContent = data.message;
+        document.getElementById("messageCard").style.display = "block";
+      } else if (data.url) {
+        window.location.replace(data.url);
       }
     })
     .catch(() => {
-      if (cachedUrl) {
-        window.location.replace(cachedUrl);
-      } else {
-        document.body.innerHTML = "<p style='font-family:sans-serif;text-align:center;margin-top:40px;'>Impossible de charger le lien.</p>";
-      }
+      document.body.innerHTML = "<p style='color:#666;font-size:15px;'>Impossible de charger le contenu. Vérifie ta connexion.</p>";
     });
   </script>
 </head>
-<body></body>
+<body>
+  <svg id="loader" class="heart" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+  </svg>
+
+  <div id="messageCard" class="message-card">
+    <div class="message-icon">💌</div>
+    <div id="messageText" class="message-text"></div>
+  </div>
+</body>
 </html>
