@@ -3,63 +3,237 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Mon QR Code">
   <title>Modifier mon QR Code</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 400px; margin: 50px auto; padding: 20px; text-align: center; }
-    input, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 8px; border: 1px solid #ccc; box-sizing: border-box; font-size: 16px; }
-    button { background: #007bff; color: white; border: none; font-weight: bold; cursor: pointer; }
-    button:hover { background: #0056b3; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 420px;
+      margin: 30px auto;
+      padding: 20px;
+      background: #f6f7fb;
+      color: #1c1e21;
+    }
+    .card {
+      background: #fff;
+      padding: 24px;
+      border-radius: 16px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
+    }
+    h2 { margin-top: 0; font-size: 1.35rem; }
+    .current-box {
+      background: #f0f4ff;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      margin-bottom: 16px;
+      word-break: break-word;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin: 14px 0;
+    }
+    .tab {
+      flex: 1;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #d0d5dd;
+      background: #fff;
+      color: #344054;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 0;
+    }
+    .tab.active {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+    }
+    .row { display: flex; gap: 8px; margin: 8px 0; }
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #d0d5dd;
+      box-sizing: border-box;
+      font-size: 16px;
+      font-family: inherit;
+    }
+    textarea { min-height: 110px; resize: vertical; margin-top: 8px; }
+    button.primary {
+      width: 100%;
+      padding: 13px;
+      margin-top: 14px;
+      border-radius: 10px;
+      border: none;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 600;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    button.secondary {
+      width: auto;
+      margin-top: 0;
+      padding: 0 14px;
+      background: #eef2ff;
+      color: #1e40af;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #status { margin-top: 14px; font-weight: 600; min-height: 24px; }
   </style>
 </head>
 <body>
-  <h2>🔗 Mon QR Code Magique</h2>
-  <p>Entre ton code PIN et le nouveau lien :</p>
-  <input type="password" id="pin" placeholder="Code PIN" inputmode="numeric">
-  <input type="url" id="newUrl" placeholder="https://...">
-  <button onclick="updateLink()">Mettre à jour le QR Code</button>
-  <p id="status" style="margin-top: 15px; font-weight: bold;"></p>
+  <div class="card">
+    <h2>🔗 Mon QR Code</h2>
+    <div class="current-box">
+      <strong>Contenu actuel :</strong>
+      <div id="currentDisplay">Chargement...</div>
+    </div>
+
+    <label for="pin">Code PIN</label>
+    <input type="password" id="pin" placeholder="Ton code PIN" inputmode="numeric" autocomplete="current-password">
+
+    <div class="tabs">
+      <button type="button" id="tabLink" class="tab active" onclick="switchMode('link')">🌐 Rediriger un lien</button>
+      <button type="button" id="tabMsg" class="tab" onclick="switchMode('message')">💌 Écrire un mot</button>
+    </div>
+
+    <div id="linkSection">
+      <label for="newUrl">Nouvelle adresse web</label>
+      <div class="row">
+        <input type="text" id="newUrl" placeholder="Ex: youtube.com/...">
+        <button type="button" class="secondary" onclick="pasteLink()">Coller</button>
+      </div>
+    </div>
+
+    <div id="msgSection" style="display:none;">
+      <label for="newMessage">Ton message à afficher au scan</label>
+      <textarea id="newMessage" placeholder="Écris ton message ici..."></textarea>
+    </div>
+
+    <button type="button" class="primary" onclick="saveContent()">Enregistrer</button>
+    <div id="status"></div>
+  </div>
 
   <script>
     const BIN_ID = "6b17265c75de94618d4a474b";
     const API_KEY = "$2a$10$Ysnf.YIXU58ABNM2vPqbiuUA5kdCxSRSb.pECW4gEh2BJCW12/Eh2";
+    let currentMode = "link";
 
-    async function updateLink() {
-      const pinInput = document.getElementById("pin").value;
-      const urlInput = document.getElementById("newUrl").value;
-      const status = document.getElementById("status");
+    function switchMode(mode) {
+      currentMode = mode;
+      document.getElementById("tabLink").classList.toggle("active", mode === "link");
+      document.getElementById("tabMsg").classList.toggle("active", mode === "message");
+      document.getElementById("linkSection").style.display = mode === "link" ? "block" : "none";
+      document.getElementById("msgSection").style.display = mode === "message" ? "block" : "none";
+      document.getElementById("status").textContent = "";
+    }
 
-      if (!urlInput.startsWith("http")) {
-        status.innerText = "❌ Le lien doit commencer par http:// ou https://";
-        return;
-      }
+    function normalizeUrl(raw) {
+      const cleaned = raw.trim();
+      if (!cleaned) return "";
+      if (/^https?:\/\//i.test(cleaned)) return cleaned;
+      return "https://" + cleaned;
+    }
 
-      status.innerText = "⏳ Vérification...";
-
-      const res = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
-        headers: { "X-Master-Key": API_KEY }
-      });
-      const data = await res.json();
-
-      if (data.record.pin !== pinInput) {
-        status.innerText = "⛔ Code PIN incorrect !";
-        return;
-      }
-
-      const updateRes = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Master-Key": API_KEY
-        },
-        body: JSON.stringify({ pin: pinInput, url: urlInput })
-      });
-
-      if (updateRes.ok) {
-        status.innerText = "✅ Lien mis à jour avec succès !";
-      } else {
-        status.innerText = "❌ Erreur lors de la sauvegarde.";
+    async function loadCurrent() {
+      const box = document.getElementById("currentDisplay");
+      try {
+        const res = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
+          cache: "no-store",
+          headers: { "X-Master-Key": API_KEY, "X-Bin-Meta": "false" }
+        });
+        const data = await res.json();
+        if (data.mode === "message" && data.message) {
+          box.textContent = "💌 Message : " + data.message;
+        } else {
+          box.innerHTML = `🌐 Lien : <a href="${data.url}" target="_blank" rel="noopener">${data.url}</a>`;
+        }
+      } catch {
+        box.textContent = "Impossible de lire le contenu actuel.";
       }
     }
+
+    async function pasteLink() {
+      const input = document.getElementById("newUrl");
+      try {
+        const text = await navigator.clipboard.readText();
+        input.value = text.trim();
+      } catch {
+        input.focus();
+      }
+    }
+
+    async function saveContent() {
+      const pinInput = document.getElementById("pin").value.trim();
+      const status = document.getElementById("status");
+      let payload = { mode: currentMode };
+
+      if (currentMode === "link") {
+        const formattedUrl = normalizeUrl(document.getElementById("newUrl").value);
+        if (!formattedUrl || !formattedUrl.includes(".")) {
+          status.textContent = "❌ Entre une adresse web valide.";
+          return;
+        }
+        payload.url = formattedUrl;
+      } else {
+        const msg = document.getElementById("newMessage").value.trim();
+        if (!msg) {
+          status.textContent = "❌ Écris un message avant d'enregistrer.";
+          return;
+        }
+        payload.message = msg;
+      }
+
+      status.textContent = "⏳ Vérification...";
+
+      try {
+        const res = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
+          cache: "no-store",
+          headers: { "X-Master-Key": API_KEY, "X-Bin-Meta": "false" }
+        });
+        const data = await res.json();
+
+        if (String(data.pin) !== pinInput) {
+          status.textContent = "⛔ Code PIN incorrect.";
+          return;
+        }
+
+        const newRecord = {
+          pin: data.pin,
+          mode: payload.mode,
+          url: payload.url || data.url || "",
+          message: payload.message || data.message || ""
+        };
+
+        const updateRes = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Master-Key": API_KEY
+          },
+          body: JSON.stringify(newRecord)
+        });
+
+        if (updateRes.ok) {
+          status.textContent = "✅ Enregistré ! Le QR code est à jour.";
+          loadCurrent();
+        } else {
+          status.textContent = "❌ Erreur lors de l'enregistrement.";
+        }
+      } catch {
+        status.textContent = "❌ Problème de connexion réseau.";
+      }
+    }
+
+    loadCurrent();
   </script>
 </body>
 </html>
