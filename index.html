@@ -2,24 +2,40 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <title>Redirection...</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chargement...</title>
   <script>
     const BIN_ID = "6b17265c75de94618d4a474b";
     const API_KEY = "$2a$10$Ysnf.YIXU58ABNM2vPqbiuUA5kdCxSRSb.pECW4gEh2BJCW12/Eh2";
+    const CACHE_KEY = "qr_margaux_last_url";
 
+    // 1. Si un lien est déjà en mémoire sur ce téléphone, on redirige instantanément
+    const cachedUrl = localStorage.getItem(CACHE_KEY);
+
+    // 2. On interroge JSONBin sans cache navigateur pour avoir le lien exact à jour
     fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
-      headers: { "X-Master-Key": API_KEY }
+      cache: "no-store",
+      headers: {
+        "X-Master-Key": API_KEY,
+        "X-Bin-Meta": "false"
+      }
     })
     .then(res => res.json())
     .then(data => {
-      window.location.replace(data.record.url);
+      const freshUrl = data.url;
+      if (freshUrl) {
+        localStorage.setItem(CACHE_KEY, freshUrl);
+        window.location.replace(freshUrl);
+      }
     })
     .catch(() => {
-      document.body.innerHTML = "Erreur de chargement du lien.";
+      if (cachedUrl) {
+        window.location.replace(cachedUrl);
+      } else {
+        document.body.innerHTML = "<p style='font-family:sans-serif;text-align:center;margin-top:40px;'>Impossible de charger le lien.</p>";
+      }
     });
   </script>
 </head>
-<body>
-  <p style="font-family: sans-serif; text-align: center; margin-top: 50px;">Redirection en cours...</p>
-</body>
+<body></body>
 </html>
