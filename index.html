@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Redirection...</title>
+  <script>
+    const BIN_ID = "6b17265c75de94618d4a474b";
+    const API_KEY = "$2a$10$Ysnf.YIXU58ABNM2vPqbiuUA5kdCxSRSb.pECW4gEh2BJCW12/Eh2";
+
+    fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
+      headers: { "X-Master-Key": API_KEY }
+    })
+    .then(res => res.json())
+    .then(data => {
+      window.location.replace(data.record.url);
+    })
+    .catch(() => {
+      document.body.innerHTML = "Erreur de chargement du lien.";
+    });
+  </script>
+</head>
+<body>
+  <p style="font-family: sans-serif; text-align: center; margin-top: 50px;">Redirection en cours...</p>
+</body>
+</html>

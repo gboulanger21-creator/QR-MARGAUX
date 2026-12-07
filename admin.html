@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modifier mon QR Code</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 400px; margin: 50px auto; padding: 20px; text-align: center; }
+    input, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 8px; border: 1px solid #ccc; box-sizing: border-box; font-size: 16px; }
+    button { background: #007bff; color: white; border: none; font-weight: bold; cursor: pointer; }
+    button:hover { background: #0056b3; }
+  </style>
+</head>
+<body>
+  <h2>🔗 Mon QR Code Magique</h2>
+  <p>Entre ton code PIN et le nouveau lien :</p>
+  <input type="password" id="pin" placeholder="Code PIN (ex: 1234)" inputmode="numeric">
+  <input type="url" id="newUrl" placeholder="https://...">
+  <button onclick="updateLink()">Mettre à jour le QR Code</button>
+  <p id="status" style="margin-top: 15px; font-weight: bold;"></p>
+
+  <script>
+    const BIN_ID = "6b17265c75de94618d4a474b";
+    const API_KEY = "$2a$10$Ysnf.YIXU58ABNM2vPqbiuUA5kdCxSRSb.pECW4gEh2BJCW12/Eh2";
+
+    async function updateLink() {
+      const pinInput = document.getElementById("pin").value;
+      const urlInput = document.getElementById("newUrl").value;
+      const status = document.getElementById("status");
+
+      if (!urlInput.startsWith("http")) {
+        status.innerText = "❌ Le lien doit commencer par http:// ou https://";
+        return;
+      }
+
+      status.innerText = "⏳ Vérification...";
+
+      const res = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
+        headers: { "X-Master-Key": API_KEY }
+      });
+      const data = await res.json();
+
+      if (data.record.pin !== pinInput) {
+        status.innerText = "⛔ Code PIN incorrect !";
+        return;
+      }
+
+      const updateRes = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Master-Key": API_KEY
+        },
+        body: JSON.stringify({ pin: pinInput, url: urlInput })
+      });
+
+      if (updateRes.ok) {
+        status.innerText = "✅ Lien mis à jour avec succès !";
+      } else {
+        status.innerText = "❌ Erreur lors de la sauvegarde.";
+      }
+    }
+  </script>
+</body>
+</html>
